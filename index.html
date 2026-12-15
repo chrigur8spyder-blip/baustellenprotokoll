@@ -211,6 +211,29 @@ dialog::backdrop{background:var(--scrim)}
 .pend-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .pend-fields .wide{grid-column:1/-1}
 @media (max-width:359px){.pend-fields{grid-template-columns:1fr}}
+/* Vorausmass: eine Position pro Zeile, Ergebnis live darunter */
+.vm-start{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px;border:2px dashed var(--line-strong);border-radius:var(--r);background:var(--surface);color:var(--fg);font:600 17px var(--font-head);cursor:pointer;text-align:left}
+.vm-start .i{color:var(--green-text)}
+.vm-start:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.vm-box{display:flex;flex-direction:column;gap:10px}
+.vm-box textarea{min-height:96px}
+.vm-ops{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.vm-ops button{min-height:46px;border:1.5px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--fg);font:600 21px/1 var(--font-head);cursor:pointer;touch-action:manipulation}
+.vm-ops button:active{background:var(--tint)}
+.vm-ops button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.vm-out{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.vm-out li{display:flex;align-items:baseline;gap:12px;padding:9px 12px;border-top:1px solid var(--line)}
+.vm-out li:first-child{border-top:0}
+.vm-desc{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.vm-l{font-weight:500;overflow-wrap:anywhere}
+.vm-c{font-size:14.5px;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.vm-q{flex:none;font:700 17px var(--font-head);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.vm-out .err .vm-c{color:var(--danger-fg);font-weight:500}
+.vm-out .tot{background:var(--tint)}
+.vm-out .tot .vm-l{font-weight:700}
+.vm-sum{font-size:14.5px;font-variant-numeric:tabular-nums}
+.vm-sum span{color:var(--muted)}
+.pick-sec{display:flex;flex-direction:column;gap:8px}
 .check{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;font-size:17px}
 .check input{width:26px;height:26px;margin:0;accent-color:var(--dunkelgruen);flex:none}
 
@@ -290,6 +313,7 @@ dialog .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8 7.5h8"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
@@ -437,6 +461,20 @@ dialog .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
     <input type="file" id="edGal" accept="image/*" multiple class="vh" tabindex="-1" aria-hidden="true">
     <label class="field"><span class="lbl">Ort / Bauteil</span><input type="text" id="edOrt" list="dlOrt" autocomplete="off" placeholder="z. B. 2. OG · Treppenhaus"></label>
     <label class="field"><span class="lbl">Bemerkung</span><textarea id="edText" rows="4" placeholder="Was ist zu sehen, was ist zu tun?"></textarea></label>
+    <button type="button" class="vm-start" id="vmStart"><svg class="i" aria-hidden="true"><use href="#i-calc"/></svg>Vorausmass hinzufügen</button>
+    <div class="vm-box" id="vmBox" hidden>
+      <label class="field"><span class="lbl">Vorausmass</span><textarea id="edVm" rows="3" spellcheck="false" aria-describedby="vmHelp" placeholder="Wandfläche 5.2-1.5 m2&#10;Leibungen 2 m&#10;Ausschnitte rund 3 Stk"></textarea></label>
+      <div class="vm-ops" id="vmOps" role="group" aria-label="Rechenzeichen einfügen">
+        <button type="button" data-op="+" aria-label="Plus">+</button>
+        <button type="button" data-op="-" aria-label="Minus">−</button>
+        <button type="button" data-op="×" aria-label="Mal">×</button>
+        <button type="button" data-op="÷" aria-label="Geteilt">÷</button>
+        <button type="button" data-op="(" aria-label="Klammer auf">(</button>
+        <button type="button" data-op=")" aria-label="Klammer zu">)</button>
+      </div>
+      <ul class="vm-out" id="vmOut" hidden></ul>
+      <span class="field-note" id="vmHelp">Eine Position pro Zeile: Bezeichnung, Rechnung, Einheit (m2, m3, m, Stk, h …). Gleiche Einheiten werden zusammengezählt.</span>
+    </div>
     <div class="pend-box">
       <label class="switch"><input type="checkbox" id="edPend" role="switch"><span>Pendenz<small>Muss erledigt werden</small></span></label>
       <div class="pend-fields" id="edPendFields" hidden>
@@ -479,7 +517,7 @@ dialog .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
         </div>
         <label class="switch neutral"><input type="checkbox" id="optKeep" role="switch"><span>Einträge nicht trennen<small>Passt ein Eintrag nicht mehr ganz auf die Seite, beginnt er auf der nächsten.</small></span></label>
         <label class="switch neutral"><input type="checkbox" id="optEach" role="switch"><span>Jeder Eintrag auf neuer Seite</span></label>
-        <label class="switch neutral"><input type="checkbox" id="optPend" role="switch"><span>Rundgang auf neuer Seite<small>Kopfdaten und Pendenzenliste stehen dann allein vorne.</small></span></label>
+        <label class="switch neutral"><input type="checkbox" id="optPend" role="switch"><span>Rundgang auf neuer Seite<small>Kopfdaten, Pendenzen und Vorausmass stehen dann allein vorne.</small></span></label>
       </div>
     </details>
     <p class="hint-line">Tippe in der Vorschau auf ein Foto, um seine Grösse zu ändern, oder auf einen Eintrag, um davor eine neue Seite zu beginnen.</p>
@@ -640,7 +678,7 @@ window.addEventListener('pagehide', () => saveNow());
 
 /* ---------- Datenmodell ---------- */
 const newEntry = o => ({ id: uid(), created: Date.now(), ort: '', text: '', photos: [], pendenz: false, wer: '', termin: '', erledigt: false, carried: '', carriedNr: 0, ...o });
-const isEmptyEntry = e => !e.photos.length && !e.text.trim() && !e.ort.trim() && !e.pendenz;
+const isEmptyEntry = e => !e.photos.length && !e.text.trim() && !e.ort.trim() && !e.pendenz && !(e.vm || '').trim();
 const lastProto = p => p.protocols.reduce((a, r) => (!a || r.nr > a.nr ? r : a), null);
 const nextNr = p => p.protocols.reduce((m, r) => Math.max(m, r.nr), 0) + 1;
 const activity = p => Math.max(p.created || 0, ...p.protocols.map(r => r.created || 0));
@@ -648,6 +686,95 @@ function counts(r) {
   const pend = r.entries.filter(e => e.pendenz);
   return { n: r.entries.length, pend: pend.length, open: pend.filter(e => !e.erledigt).length, photos: r.entries.reduce((a, e) => a + e.photos.length, 0) };
 }
+
+/* ---------- Vorausmass: eine Position pro Zeile, z. B. «Wandfläche 5.2-1.5 m2» ---------- */
+const UNITS = { m2: 'm²', 'm²': 'm²', qm: 'm²', m3: 'm³', 'm³': 'm³', cbm: 'm³', m: 'm', m1: 'm', lm: 'm', lfm: 'm',
+  stk: 'Stk', st: 'Stk', 'stück': 'Stk', stueck: 'Stk', pce: 'Stk', pcs: 'Stk', h: 'h', std: 'h',
+  kg: 'kg', t: 't', l: 'l', lt: 'l', psch: 'psch', pauschal: 'psch', gl: 'psch', cm: 'cm', mm: 'mm' };
+const UNIT_RE = /^\s*([A-Za-zÄÖÜäöü²³][A-Za-zÄÖÜäöü0-9²³]*\.?)/;
+const unitOf = w => UNITS[(w || '').toLowerCase().replace(/\.$/, '')] || '';
+// Zahlenläufe finden: beginnen mit einer Ziffer (davor evtl. «(» oder «-»), stehen frei (nicht an einem Wort wie «m2» oder «E-302»)
+function vmRuns(s) {
+  const runs = [];
+  let i = 0;
+  while (i < s.length) {
+    if (!/\d/.test(s[i])) { i++; continue; }
+    let a = i;
+    while (a > 0 && /[(\-−–]/.test(s[a - 1])) a--;
+    let b = i;
+    while (b < s.length && /[\d.,'’+\-−–*×xX/÷()\s]/.test(s[b])) b++;
+    let end = b;
+    while (end > i && /[\s+\-−–*×xX/÷.,'’(]/.test(s[end - 1])) end--;
+    if (a === 0 || /[\s:=]/.test(s[a - 1])) {
+      const m = UNIT_RE.exec(s.slice(end));
+      runs.push({ a, b: end, unit: m ? unitOf(m[1]) : '', unitLen: m && unitOf(m[1]) ? m[0].length : 0 });
+    }
+    i = b;
+  }
+  return runs;
+}
+// Sicherer Rechner: + − × ÷ und Klammern, Komma oder Punkt als Dezimalzeichen, ' als Tausendertrennung
+function evalExpr(src) {
+  const s = src.replace(/['’\s]/g, '').replace(/,/g, '.').replace(/[−–]/g, '-').replace(/[×xX]/g, '*').replace(/÷/g, '/');
+  const toks = s.match(/\d+(?:\.\d+)?|\.\d+|[-+*/()]|./g) || [];
+  let i = 0, ops = false;
+  const peek = () => toks[i];
+  const expr = () => {
+    let v = term();
+    while (peek() === '+' || peek() === '-') { ops = true; v = toks[i++] === '+' ? v + term() : v - term(); }
+    return v;
+  };
+  const term = () => {
+    let v = factor();
+    while (peek() === '*' || peek() === '/') { ops = true; v = toks[i++] === '*' ? v * factor() : v / factor(); }
+    return v;
+  };
+  const factor = () => {
+    const t = toks[i++];
+    if (t === '-') return -factor();
+    if (t === '+') return factor();
+    if (t === '(') { const v = expr(); if (toks[i++] !== ')') throw new Error('paren'); ops = true; return v; }
+    if (t && /^[\d.]/.test(t)) return parseFloat(t);
+    throw new Error('token');
+  };
+  const value = expr();
+  if (i !== toks.length || !isFinite(value)) throw new Error('rest');
+  // Lesbare Form: «5.2 − 1.5», «2.4 × 2.6»
+  let pretty = '', prev = null;
+  for (const t of toks) {
+    const unary = (t === '-' || t === '+') && (prev === null || /^[-+*/(]$/.test(prev));
+    if (/^[-+*/]$/.test(t) && !unary) pretty += ' ' + ({ '-': '−', '+': '+', '*': '×', '/': '÷' })[t] + ' ';
+    else pretty += t === '-' ? '−' : t;
+    prev = t;
+  }
+  return { value, pretty: pretty.trim(), ops };
+}
+function parseVm(raw) {
+  const s = String(raw || '').trim();
+  const runs = vmRuns(s);
+  if (!runs.length) return { raw: s, label: s, err: 'Keine Zahl gefunden' };
+  // Bevorzugt die letzte Rechnung mit Einheit, sonst die letzte Zahl der Zeile
+  const pick = [...runs].reverse().find(r => r.unit) || runs[runs.length - 1];
+  const label = [s.slice(0, pick.a).replace(/[\s:=]+$/, ''), s.slice(pick.b + pick.unitLen).trim()].filter(Boolean).join(' ');
+  try {
+    const x = evalExpr(s.slice(pick.a, pick.b));
+    return { raw: s, label, pretty: x.pretty, isCalc: x.ops, qty: x.value, unit: pick.unit };
+  } catch { return { raw: s, label, err: 'Rechnung prüfen' }; }
+}
+const vmItems = e => String((e && e.vm) || '').split('\n').map(x => x.trim()).filter(Boolean).map(parseVm);
+function fmtQ(v, unit) {
+  if (Math.abs(v) < 0.005) v = 0;
+  const d = (!unit || unit === 'Stk' || unit === 'psch') && Number.isInteger(Math.round(v * 1e6) / 1e6) ? 0 : 2;
+  return v.toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+const fmtQU = (v, unit) => fmtQ(v, unit) + (unit ? ' ' + unit : '');
+// Summen je Einheit; als «Total» gezeigt werden nur Einheiten mit mehreren Positionen
+function vmSums(items) {
+  const m = new Map();
+  for (const it of items) if (!it.err) { const s = m.get(it.unit) || { unit: it.unit, sum: 0, n: 0 }; s.sum += it.qty; s.n++; m.set(it.unit, s); }
+  return [...m.values()];
+}
+const vmTotals = items => vmSums(items).filter(s => s.n > 1);
 
 function examplePhoto(label, seed) {
   const c = document.createElement('canvas'); c.width = 800; c.height = 600;
@@ -677,6 +804,8 @@ async function createExample() {
       newEntry({ ort: 'UG · Tiefgarage', text: 'Abdichtung Rampe fertiggestellt. Anschluss an Entwässerungsrinne sauber ausgeführt.' }),
       newEntry({ ort: '2. OG · Treppenhaus', text: 'Absturzsicherung am Treppenauge fehlt. Vor Arbeitsbeginn morgen anbringen.', pendenz: true, wer: 'Huber Bau AG', termin: addDays(t, 1) }),
       newEntry({ ort: '3. OG · Whg. 3.2 Küche', text: 'Leerrohre gemäss Plan E-302 verlegt. Unterputzdose für Kochinsel fehlt.', pendenz: true, wer: 'Elektro Meier AG', termin: addDays(t, 7) }),
+      newEntry({ ort: '2. OG · Bad Whg. 2.1', text: 'Wandplatten erstellen gemäss Plattenplan. Ausschnitte für Armaturen rund.', pendenz: true, wer: 'Plattenleger Rossi', termin: addDays(t, 14),
+        vm: 'Wand Dusche 2.4*2.6 m2\nWand Lavabo 1.8*2.6 m2\nAbzug Türe -0.8*2.0 m2\nLeibungen 2 m\nAusschnitte rund 3 Stk' }),
       newEntry({ ort: 'Fassade Nord', text: 'Gerüst nach Umbau Lage 4 ohne Abnahme in Betrieb. Abnahmeprotokoll nachreichen.', pendenz: true, wer: 'Huber Bau AG', termin: addDays(t0, 3), erledigt: true, carried: t0, carriedNr: 1 })
     ]
   };
@@ -963,6 +1092,8 @@ function renderEntries() {
       h('span', { class: 'ort' + (e.ort ? '' : ' none') }, e.ort || 'Ohne Ortsangabe'),
       e.pendenz ? h('span', { class: 'chip ' + (e.erledigt ? 'chip-done' : 'chip-open') }, e.erledigt ? 'Erledigt' : 'Pendenz') : null));
     if (e.text) body.append(h('span', { class: 'text' }, e.text));
+    const sums = vmSums(vmItems(e));
+    if (sums.length) body.append(h('span', { class: 'vm-sum' }, h('span', null, 'Vorausmass: '), sums.map(s => fmtQU(s.sum, s.unit)).join(' · ')));
     if (e.pendenz && (e.wer || e.termin)) {
       const late = !e.erledigt && e.termin && e.termin < t;
       body.append(h('span', { class: 'meta' },
@@ -1011,11 +1142,11 @@ $('#rDelYes').addEventListener('click', async () => {
 
 /* ---------- Eintrag bearbeiten ---------- */
 const editor = $('#editor');
-const ed = { ort: $('#edOrt'), text: $('#edText'), pend: $('#edPend'), wer: $('#edWer'), termin: $('#edTermin'), erl: $('#edErl') };
+const ed = { ort: $('#edOrt'), text: $('#edText'), vm: $('#edVm'), pend: $('#edPend'), wer: $('#edWer'), termin: $('#edTermin'), erl: $('#edErl') };
 let cur = null;
 let pending = 0;
 
-function autoGrow(el) { el.style.height = 'auto'; el.style.height = Math.max(el.scrollHeight + 3, 120) + 'px'; }
+function autoGrow(el, min = 120) { el.style.height = 'auto'; el.style.height = Math.max(el.scrollHeight + 3, min) + 'px'; }
 function fillDatalists() {
   const fill = (id, vals) => {
     const dl = $(id); dl.textContent = '';
@@ -1032,12 +1163,32 @@ function openEditor(entry, opts = {}) {
   ed.pend.checked = entry.pendenz; ed.wer.value = entry.wer; ed.termin.value = entry.termin; ed.erl.checked = entry.erledigt;
   $('#edPendFields').hidden = !entry.pendenz;
   $('#edDelConfirm').hidden = true; $('#edDelete').hidden = false;
+  ed.vm.value = entry.vm || '';
+  showVm(!!ed.vm.value.trim());
   fillDatalists();
   renderEdPhotos();
   if (!editor.open) editor.showModal();
   editor.querySelector('.sheet-body').scrollTop = 0;
   autoGrow(ed.text);
+  autoGrow(ed.vm, 96);
   if (opts.focusText) ed.text.focus(); else $('#edDone').focus();
+}
+function showVm(on) {
+  $('#vmStart').hidden = on; $('#vmBox').hidden = !on;
+  renderVm();
+}
+function renderVm() {
+  const out = $('#vmOut');
+  const items = vmItems(cur);
+  out.replaceChildren(...items.map(it => h('li', { class: it.err ? 'err' : '' },
+    h('span', { class: 'vm-desc' },
+      h('span', { class: 'vm-l' }, it.err ? it.raw : (it.label || 'Position')),
+      it.err ? h('span', { class: 'vm-c' }, it.err) : (it.isCalc ? h('span', { class: 'vm-c' }, `${it.pretty} =`) : null)),
+    h('b', { class: 'vm-q' }, it.err ? '–' : fmtQU(it.qty, it.unit)))),
+    ...vmTotals(items).map(t => h('li', { class: 'tot' },
+      h('span', { class: 'vm-desc' }, h('span', { class: 'vm-l' }, t.unit ? `Total ${t.unit}` : 'Total')),
+      h('b', { class: 'vm-q' }, fmtQU(t.sum, t.unit)))));
+  out.hidden = !items.length;
 }
 function renderEdPhotos() {
   const g = $('#edPhotos');
@@ -1089,11 +1240,26 @@ ed.wer.addEventListener('input', () => { cur.wer = ed.wer.value; save(); });
 ed.termin.addEventListener('input', () => { cur.termin = ed.termin.value; save(); });
 ed.termin.addEventListener('change', () => { cur.termin = ed.termin.value; save(); });
 ed.erl.addEventListener('change', () => { cur.erledigt = ed.erl.checked; save(); });
+ed.vm.addEventListener('input', () => { cur.vm = ed.vm.value; autoGrow(ed.vm, 96); renderVm(); save(); });
+$('#vmStart').addEventListener('click', () => { showVm(true); autoGrow(ed.vm, 96); ed.vm.focus(); });
+// Rechenzeichen einfügen, ohne dass die Tastatur zugeht
+for (const evName of ['pointerdown', 'mousedown']) $('#vmOps').addEventListener(evName, ev => { if (ev.target.closest('[data-op]')) ev.preventDefault(); });
+$('#vmOps').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-op]');
+  if (!b) return;
+  const ta = ed.vm;
+  const s = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
+  const e2 = ta.selectionEnd == null ? s : ta.selectionEnd;
+  ta.setRangeText(b.dataset.op, s, e2, 'end');
+  ta.focus();
+  ta.dispatchEvent(new Event('input'));
+});
 
 $('#edDone').addEventListener('click', () => editor.close());
 editor.addEventListener('close', () => {
   const e = cur;
   if (!e) return;
+  if (e.vm != null) { e.vm = e.vm.replace(/\s+$/, ''); if (!e.vm) delete e.vm; }
   const owner = data.projects.flatMap(p => p.protocols).find(r => r.entries.includes(e));
   if (owner && isEmptyEntry(e) && !pending) owner.entries.splice(owner.entries.indexOf(e), 1);
   save();
@@ -1211,6 +1377,31 @@ function layoutDoc(recipients) {
     y += 3; line(y, DG, 0.5); y += 5;
   };
 
+  // Vorausmass-Tabelle: gleiche Spalten in der Übersicht und im Rundgang (Bezeichnung | Rechnung | Menge)
+  const VX = M + 11, VW = CW - 11, VLW = 62, VCX = VX + 66, VCW = VW - 66 - 32;
+  const vmBlocks = items => {
+    const fs = 9.5, L = lh(fs), out = [];
+    const row = (label, calc, qty, o2 = {}) => {
+      const ll = split(label, VLW, o2.bold ? 'bold' : 'normal', fs);
+      const cl = calc ? split(calc, VCW, 'normal', fs) : [];
+      const rh = Math.max(ll.length, cl.length, 1) * L + 2.6;
+      out.push({ h: rh, draw: y0 => {
+        if (o2.fill) op({ t: 'rect', x: VX, y: y0, w: VW, h: rh, fill: HB });
+        const by = y0 + 1.3 + fs * 0.3528 * 0.95;
+        text(ll, VX + 1.5, by, o2.bold ? 'bold' : 'normal', fs);
+        if (cl.length) text(cl, VCX, by, 'normal', fs, o2.err ? ROT : AN);
+        text(S(qty), W - M - 1.5, by, 'bold', fs, o2.err ? ROT : BK, 'right');
+        if (!o2.fill) op({ t: 'line', x1: VX, y1: y0 + rh, x2: W - M, y2: y0 + rh, color: HB, w: 0.25 });
+      } });
+    };
+    for (const it of items) {
+      if (it.err) row(it.raw, it.err, '-', { err: true });
+      else row(it.label || 'Position', it.isCalc ? `${it.pretty} =` : '', fmtQU(it.qty, it.unit));
+    }
+    for (const s of vmTotals(items)) row(s.unit ? `Total ${s.unit}` : 'Total', '', fmtQU(s.sum, s.unit), { bold: true, fill: true });
+    return out;
+  };
+
   // Pendenzenliste
   const pend = r.entries.map((e, i) => ({ e, n: i + 1 })).filter(x => x.e.pendenz);
   if (pend.length) {
@@ -1242,6 +1433,38 @@ function layoutDoc(recipients) {
     y += 12;
   }
 
+  // Vorausmass-Übersicht: alle Positionen, gruppiert nach Eintrag
+  const vmList = r.entries.map((e, i) => ({ e, n: i + 1, items: vmItems(e) })).filter(x => x.items.length);
+  if (vmList.length) {
+    const fs = 9.5;
+    const groups = vmList.map(({ e, n, items }) => {
+      const gl = split([e.ort || 'Ohne Ortsangabe', e.pendenz && e.wer].filter(Boolean).join(' · '), VW - 3, 'bold', fs);
+      const rows = vmBlocks(items);
+      const gh = gl.length * lh(fs) + 3.4;
+      return { n, gl, gh, rows, keep: gh + rows.slice(0, 2).reduce((a, b) => a + b.h, 0) };
+    });
+    heading('Vorausmass', plural(vmList.reduce((a, x) => a + x.items.length, 0), 'Position', 'Positionen'), 7.5 + groups[0].keep);
+    const drawHead = () => {
+      op({ t: 'rect', x: M, y, w: CW, h: 7.5, fill: HB });
+      text('Nr.', M + 2, y + 5, 'bold', 8.5);
+      text('Position', VX + 1.5, y + 5, 'bold', 8.5);
+      text('Rechnung', VCX, y + 5, 'bold', 8.5);
+      text('Menge', W - M - 1.5, y + 5, 'bold', 8.5, BK, 'right');
+      y += 7.5;
+    };
+    drawHead();
+    for (const g of groups) {
+      if (y + g.keep > BOTTOM) { newPage(); drawHead(); }
+      const by = y + 2.2 + fs * 0.3528 * 0.95;
+      text(String(g.n), M + 2, by, 'bold', fs);
+      text(g.gl, VX + 1.5, by, 'bold', fs, DG);
+      y += g.gh;
+      for (const b of g.rows) { if (y + b.h > BOTTOM) { newPage(); drawHead(); } b.draw(y); y += b.h; }
+      y += 3;
+    }
+    y += 9;
+  }
+
   // Rundgang
   if (r.entries.length) {
     const X = M + 11, TW = CW - 11, GAP = 4, UNIT = (TW - 5 * GAP) / 6;
@@ -1267,6 +1490,11 @@ function layoutDoc(recipients) {
         const padTop = k === 0 ? 0.6 : 0;
         blocks.push({ h: lh(10) + padTop, draw: y0 => text(ln, X, y0 + padTop + 3.5, 'normal', 10) });
       });
+      const vi = vmItems(e);
+      if (vi.length) {
+        blocks.push({ h: 7, draw: y0 => text('VORAUSMASS', X, y0 + 5.4, 'bold', 7.5, AN) });
+        blocks.push(...vmBlocks(vi));
+      }
       // Fotos im 6er-Raster: Klein = 2 Spalten, Mittel = 3, Gross = 6
       const rows = [];
       let row = null;
@@ -1291,7 +1519,7 @@ function layoutDoc(recipients) {
     };
     const plans = r.entries.map((e, i) => planEntry(e, i + 1));
     const ROOM = BOTTOM - TOP;
-    if ((pend.length && o.pendPage) || plans[0].e.pageBreak) { if (!atTop()) newPage(); }
+    if (((pend.length || vmList.length) && o.pendPage) || plans[0].e.pageBreak) { if (!atTop()) newPage(); }
     const first = plans[0];
     heading('Rundgang', `${plural(c.n, 'Eintrag', 'Einträge')} · ${plural(c.photos, 'Foto', 'Fotos')}`,
       o.keep && first.total + 22 <= ROOM ? first.total : first.minH);
@@ -1400,6 +1628,14 @@ function mailBody(limit) {
       let d = [e.ort, e.text].filter(Boolean).join(': ').replace(/\s+/g, ' ');
       if (d.length > 110) d = d.slice(0, 107) + '...';
       L.push(`${n}. ${e.erledigt ? '[erledigt] ' : ''}${d || 'Ohne Beschreibung'}${e.wer ? ' – ' + e.wer : ''}${e.termin ? ', bis ' + fmtD(e.termin) : ''}`);
+    }
+  }
+  const vm = R.entries.map((e, i) => ({ e, n: i + 1, items: vmItems(e).filter(it => !it.err) })).filter(x => x.items.length);
+  if (vm.length) {
+    L.push('', 'Vorausmass:');
+    for (const { e, n, items } of vm) {
+      const tot = vmTotals(items).map(s => fmtQU(s.sum, s.unit));
+      L.push(`${n}. ${e.ort || 'Ohne Ortsangabe'}: ${items.map(it => `${it.label ? it.label + ' ' : ''}${fmtQU(it.qty, it.unit)}`).join(', ')}${tot.length ? ' (Total ' + tot.join(', ') + ')' : ''}`);
     }
   }
   L.push('', 'Freundliche Grüsse');
